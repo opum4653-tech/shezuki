@@ -669,7 +669,13 @@ class FloatingMenuService : Service() {
                     layoutStartProgress?.visibility = View.GONE
                     btnMasterStart?.visibility = View.VISIBLE
                     refreshStatusText()
-                    Toast.makeText(this@FloatingMenuService, "Root permission required (SU DENIED)", Toast.LENGTH_LONG).show()
+                    val msg = if (!NativeEngine.isShizukuBinderAlive()) {
+                        "Shizuku not running — start Shizuku first"
+                    } else {
+                        NativeEngine.requestShizukuPermission()
+                        "Grant Shizuku permission and tap START again"
+                    }
+                    Toast.makeText(this@FloatingMenuService, msg, Toast.LENGTH_LONG).show()
                 }
             }
         }, "new-master-start").start()
@@ -795,7 +801,7 @@ class FloatingMenuService : Service() {
             append(getString(R.string.lbl_st_protection)).append(' ').append(if (ModConfig.physWalk) getString(R.string.status_enabled) else getString(R.string.status_unknown)).append('\n')
             append(getString(R.string.lbl_st_pid)).append(' ').append(if (ModConfig.gamePid > 0) ModConfig.gamePid else getString(R.string.status_waiting))
             if (ModConfig.gamePid > 0 && ModConfig.gameVariantTag.isNotEmpty()) append(" [").append(ModConfig.gameVariantTag).append(']')
-            if (ModConfig.suDenied) append(" (GRANT SU!)")
+            if (ModConfig.suDenied) append(" (GRANT SHIZUKU!)")
             append('\n')
             append(getString(R.string.lbl_st_in_match)).append(' ').append(if (ModConfig.inMatch) getString(R.string.status_yes) else getString(R.string.status_lobby))
             append(" [").append(ModConfig.diagStage).append("]\n")

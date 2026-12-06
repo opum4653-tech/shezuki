@@ -90,13 +90,30 @@ object NativeEngine {
         nativeInitShm(shmFile.absolutePath)
     }
 
-    private fun isShizukuReady(): Boolean {
-        return try {
-            Shizuku.pingBinder() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
-        } catch (_: Throwable) {
+    fun isShizukuBinderAlive(): Boolean = try {
+        Shizuku.pingBinder()
+    } catch (_: Throwable) {
+        false
+    }
+
+    fun hasShizukuPermission(): Boolean = try {
+        Shizuku.pingBinder() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+    } catch (_: Throwable) {
+        false
+    }
+
+    fun requestShizukuPermission(requestCode: Int = 1003): Boolean = try {
+        if (Shizuku.pingBinder() && Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
+            Shizuku.requestPermission(requestCode)
+            true
+        } else {
             false
         }
+    } catch (_: Throwable) {
+        false
     }
+
+    private fun isShizukuReady(): Boolean = hasShizukuPermission()
 
     fun requestRootAccess(): Boolean = isShizukuReady()
 
@@ -182,7 +199,7 @@ object NativeEngine {
         val proc = shizukuProc ?: return
         val w = espViewRef?.width?.takeIf { it > 0 } ?: screenW
         val h = espViewRef?.height?.takeIf { it > 0 } ?: screenH
-        val bb = ByteBuffer.allocate(40).order(ByteOrder.LITTLE_ENDIAN)
+        val bb = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
         bb.putInt(0x4E504D43) // 'NPMC'
         bb.put(if (espActive) 1.toByte() else 0.toByte())
         bb.put(if (needHp) 1.toByte() else 0.toByte())
@@ -289,7 +306,7 @@ object NativeEngine {
         }
         destroyShizukuProcess()
 
-        val cmd = "cp '${nativeLib.absolutePath}' /data/local/tmp/helper.services && chmod 755 /data/local/tmp/helper.services && exec run-as $pkg /data/local/tmp/helper.services --stdio $pid"
+        val cmd = "exec run-as $pkg '${nativeLib.absolutePath}' --stdio $pid"
         try {
             val proc = newShizukuProcess(arrayOf("sh", "-c", cmd), null, null)
             shizukuProc = proc
