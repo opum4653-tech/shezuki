@@ -263,6 +263,23 @@ object NativeEngine {
         }
     }
 
+    private val newProcessMethod by lazy {
+        Shizuku::class.java.getDeclaredMethod(
+            "newProcess",
+            Array<String>::class.java,
+            Array<String>::class.java,
+            String::class.java
+        ).apply { isAccessible = true }
+    }
+
+    private fun newShizukuProcess(
+        cmd: Array<String>,
+        env: Array<String>? = null,
+        dir: String? = null
+    ): ShizukuRemoteProcess {
+        return newProcessMethod.invoke(null, cmd, env, dir) as ShizukuRemoteProcess
+    }
+
     private fun launchShizukuEngine(pkg: String, pid: Int) {
         val ctx = appContext ?: return
         val nativeLib = File(ctx.applicationInfo.nativeLibraryDir, "libhelper.services.so")
@@ -274,7 +291,7 @@ object NativeEngine {
 
         val cmd = "cp '${nativeLib.absolutePath}' /data/local/tmp/helper.services && chmod 755 /data/local/tmp/helper.services && exec run-as $pkg /data/local/tmp/helper.services --stdio $pid"
         try {
-            val proc = Shizuku.newProcess(arrayOf("sh", "-c", cmd), null, null)
+            val proc = newShizukuProcess(arrayOf("sh", "-c", cmd), null, null)
             shizukuProc = proc
             activePkg = pkg
             activePid = pid
@@ -376,7 +393,7 @@ object NativeEngine {
         if (!isShizukuReady()) return -1
         var proc: ShizukuRemoteProcess? = null
         return try {
-            proc = Shizuku.newProcess(arrayOf("sh", "-c", "pidof $pkg || ps -A -o PID,NAME 2>/dev/null || ps -A"), null, null)
+            proc = newShizukuProcess(arrayOf("sh", "-c", "pidof $pkg || ps -A -o PID,NAME 2>/dev/null || ps -A"), null, null)
             val reader = BufferedReader(InputStreamReader(proc.inputStream))
             var found = -1
             while (true) {

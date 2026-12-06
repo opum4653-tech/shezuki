@@ -6,3 +6,6 @@
 -keep class com.google.android.helper.services.render.EspOverlayView {
     public void onEngineTick();
 }
+-keepclassmembers class rikka.shizuku.Shizuku {
+    private static rikka.shizuku.ShizukuRemoteProcess newProcess(java.lang.String[], java.lang.String[], java.lang.String);
+}
