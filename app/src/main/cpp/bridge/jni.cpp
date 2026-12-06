@@ -6,6 +6,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <mutex>
 #include <thread>
 #include <unistd.h>
@@ -279,7 +280,7 @@ Java_com_google_android_helper_services_NativeEngine_nativeMarkServiceAlive(
     g_hub.serviceAlive.store(alive == JNI_TRUE, std::memory_order_release);
     g_hub.servicePid.store(static_cast<int>(pid), std::memory_order_release);
     if (alive == JNI_TRUE) {
-        g_hub.lastHeartbeat.store(now_ms(), std::memory_order_release);
+        g_hub.lastHeartbeat.store(steady_ms(), std::memory_order_release);
     }
 }
 
@@ -295,12 +296,12 @@ Java_com_google_android_helper_services_NativeEngine_nativePublishFrame(
     env->ReleaseByteArrayElements(data, bytes, JNI_ABORT);
 
     g_hub.activeSlot.store(nextSlot, std::memory_order_release);
-    g_hub.lastHeartbeat.store(now_ms(), std::memory_order_release);
+    g_hub.lastHeartbeat.store(steady_ms(), std::memory_order_release);
     g_hub.serviceAlive.store(true, std::memory_order_release);
 
-    std::lock_guard<std::mutex> lk(g_cbMutex);
-    if (g_espGlobalRef && g_postInvalidateMid) {
-        env->CallVoidMethod(g_espGlobalRef, g_postInvalidateMid);
+    std::lock_guard<std::mutex> lk(g_uiMutex);
+    if (g_uiEspRef && g_uiTickMid) {
+        env->CallVoidMethod(g_uiEspRef, g_uiTickMid);
         if (env->ExceptionCheck()) env->ExceptionClear();
     }
 }
